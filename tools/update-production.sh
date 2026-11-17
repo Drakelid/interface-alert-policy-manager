@@ -238,8 +238,8 @@ done
 PHP_VERSION="$(as_librenms php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
 PHP_MAJOR="${PHP_VERSION%%.*}"
 PHP_MINOR="${PHP_VERSION#*.}"
-if (( PHP_MAJOR < 8 || (PHP_MAJOR == 8 && PHP_MINOR < 2) || (PHP_MAJOR == 8 && PHP_MINOR > 4) )); then
-    fail "IAPM supports PHP 8.2 through 8.4; LibreNMS is using PHP $PHP_VERSION."
+if (( PHP_MAJOR < 8 || (PHP_MAJOR == 8 && PHP_MINOR < 2) || (PHP_MAJOR == 8 && PHP_MINOR > 5) )); then
+    fail "IAPM supports PHP 8.2 through 8.5; LibreNMS is using PHP $PHP_VERSION."
 fi
 
 if [[ -f composer.plugins.json ]]; then

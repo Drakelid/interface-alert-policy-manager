@@ -38,7 +38,7 @@ Once that configuration is done, `sudo -u librenms php artisan iapm:install-chec
 
 ## Compatibility discovered
 
-The documented and CI-tested baseline is LibreNMS `26.7.0`, PHP 8.2–8.4, and Laravel `^12.10`. The package uses Laravel Composer discovery plus `librenms/plugin-interfaces`; `PluginManagerInterface::publishHook()` supplies menu/settings integration. IAPM references `App\Models\Device`, `Port`, `DeviceGroup`, `PortGroup`, `Location`, and related models directly without copying core models. LibreNMS alert states are `CLEAR/RECOVERED=0`, `ACTIVE=1`, `ACKNOWLEDGED=2`, `WORSE=3`, `BETTER=4`, and `CHANGED=5`.
+The package accepts Laravel `^12.10 || ^13.0`. CI targets LibreNMS `26.7.0` and `26.11.0`, with package quality checks on PHP 8.2–8.5 for Laravel 12 and PHP 8.3–8.5 for Laravel 13. The package uses Laravel Composer discovery plus `librenms/plugin-interfaces`; `PluginManagerInterface::publishHook()` supplies menu/settings integration. IAPM references `App\Models\Device`, `Port`, `DeviceGroup`, `PortGroup`, `Location`, and related models directly without copying core models. LibreNMS alert states are `CLEAR/RECOVERED=0`, `ACTIVE=1`, `ACKNOWLEDGED=2`, `WORSE=3`, `BETTER=4`, and `CHANGED=5`.
 
 ## Installation
 
@@ -60,8 +60,8 @@ The path, end to end:
 
 ### Requirements
 
-- **LibreNMS 26.x** (CI-tested against `26.7.0`) on Laravel 12+, with its scheduler running — the standard `* * * * * librenms /opt/librenms/lnms schedule:run` cron. IAPM's reconcile, action processing, and queue workers all rely on it. Step 4's alert-operation wiring is specific to 26.x.
-- PHP 8.2, 8.3, or 8.4, and Composer.
+- **LibreNMS 26.x** (CI targets `26.7.0` and `26.11.0`) on Laravel `^12.10` or `^13.0`, with its scheduler running — the standard `* * * * * librenms /opt/librenms/lnms schedule:run` cron. IAPM's reconcile, action processing, and queue workers all rely on it. Step 4's alert-operation wiring is specific to 26.x.
+- PHP 8.2, 8.3, 8.4, or 8.5, and Composer. Laravel 13 requires PHP 8.3 or newer.
 - The LibreNMS database (MySQL/MariaDB). No extra service is required — the queue runs on the database by default; Redis is optional and only for scale.
 - An SMS gateway (or webhook) reachable from the LibreNMS host.
 
@@ -105,7 +105,7 @@ sudo systemctl reload "php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION
 sudo -u librenms php artisan iapm:install-check
 ```
 
-<sub>The reload command derives your PHP-FPM unit from the CLI PHP version (`php8.4-fpm`, `php8.3-fpm`, …). Confirm the unit name with `systemctl list-units 'php*-fpm*'` if it differs, and skip the reload entirely if LibreNMS is not served through PHP-FPM.</sub>
+<sub>The reload command derives your PHP-FPM unit from the CLI PHP version (`php8.5-fpm`, `php8.4-fpm`, …). Confirm the unit name with `systemctl list-units 'php*-fpm*'` if it differs, and skip the reload entirely if LibreNMS is not served through PHP-FPM.</sub>
 
 At this point `iapm:install-check` reports the **system** checks green — `plugin_registration`, `migrations`, `encryption_key`, `writable_storage`, `scheduler_registration` — and the **setup** checks red: `ingestion_token`, `policy_exists`, `policy_action`, `default_policy`, `enabled_destination`, `sms_receiver`. That is correct here — step 3 is what turns them green. Each `[FAIL]` line prints the hint for fixing it, plus the command to run where one applies.
 
@@ -298,6 +298,8 @@ sudo -u librenms php artisan iapm:install-check
 
 **`env: 'composer': No such file or directory`, or composer commands seem to do nothing.**
 On many LibreNMS hosts `composer` is not on the PATH (it's a phar), so bare `composer …` silently fails. Use the LibreNMS wrapper (`./scripts/composer_wrapper.php …`) for install/update, and for any *manual* composer step use the phar directly, e.g. `sudo -u librenms php /opt/librenms/composer.phar dump-autoload`. Find it with `sudo find /opt/librenms -maxdepth 2 -name 'composer*'`.
+
+**Composer rejects `illuminate/contracts ^12.10` on a Laravel 13 host.** Older IAPM releases only permit Laravel 12. Use a published release containing Laravel 13 support and ensure both `composer.plugins.json` and the update-script argument allow that release. A `^1.7` constraint cannot select a 2.x release. Adding `-W` or ignoring platform requirements does not make a Laravel-12-only constraint compatible with Laravel 13; do not downgrade LibreNMS's framework to install the plugin.
 
 **`Ambiguous class resolution … InterfaceAlertPolicyManager … the first will be used` during `composer` dump / update.**
 The plugin is installed **twice** — usually a leftover `vendor/librenms/interface-alert-policy-manager` (an old path-repo/dev install) next to the Packagist `vendor/drakelid/…`. "The first will be used" means the **old** copy wins, so you run stale code. Remove the old one:

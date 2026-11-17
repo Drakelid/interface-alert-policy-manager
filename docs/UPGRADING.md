@@ -115,4 +115,4 @@ Prefer application rollback with the new tables left intact. Set dry-run, stop w
 - One receiver resolver shared by live actions, digests, readiness, and policy tests.
 - Lossless digest fallback and confirmation only after successful/dry-run completion.
 - Fail-closed queue health, logical-vs-attempt reporting, strict atomic imports, and indexed resolver/matrix paths.
-- CI across PHP 8.2–8.4 plus LibreNMS 26.7.0 integration coverage.
+- CI across PHP 8.2–8.5 plus LibreNMS 26.7.0 integration coverage.
