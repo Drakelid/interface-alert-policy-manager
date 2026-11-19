@@ -15,17 +15,7 @@ For the impatient — install and enable, then finish configuration in the UI. S
 ```bash
 cd /opt/librenms
 
-# Record the plugin so LibreNMS updates cannot drop it.
-# Merge this entry by hand if composer.plugins.json already exists.
-sudo -u librenms tee composer.plugins.json >/dev/null <<'JSON'
-{
-    "require": {
-        "drakelid/interface-alert-policy-manager": "^2.0"
-    }
-}
-JSON
-
-sudo -u librenms env FORCE=1 ./scripts/composer_wrapper.php require drakelid/interface-alert-policy-manager
+sudo -u librenms ./lnms plugin:add drakelid/interface-alert-policy-manager '^2.0'
 sudo -u librenms php artisan migrate --force
 sudo -u librenms ./lnms plugin:enable interface-alert-policy-manager
 sudo -u librenms php artisan optimize:clear
@@ -67,33 +57,18 @@ The path, end to end:
 
 ### 1. Install the package (Packagist)
 
-Two steps, and **both are required**. `composer.plugins.json` is what makes the
-plugin survive `daily.sh`; the composer command alone does not, because
-`daily.sh` runs `git checkout -- composer.json composer.lock` during an update
-and then re-requires only the packages listed in `composer.plugins.json`.
+`lnms plugin:add` installs the package and records its version constraint in
+`composer.plugins.json` alongside existing plugins. LibreNMS reads this list
+when it rebuilds Composer dependencies during its daily update.
 
 ```bash
 cd /opt/librenms
 
-# 1a. Record the plugin so updates cannot drop it.
-#     Check first — this file may already list other plugins, and the command
-#     below REPLACES it. If it prints anything, add the require entry by hand
-#     instead of running the heredoc.
-cat composer.plugins.json 2>/dev/null
-
-sudo -u librenms tee composer.plugins.json >/dev/null <<'JSON'
-{
-    "require": {
-        "drakelid/interface-alert-policy-manager": "^2.0"
-    }
-}
-JSON
-
-# 1b. Install it now.
-sudo -u librenms env FORCE=1 ./scripts/composer_wrapper.php require drakelid/interface-alert-policy-manager
+sudo -u librenms ./lnms plugin:add drakelid/interface-alert-policy-manager '^2.0'
+sudo -u librenms php daily.php -f composer_get_plugins
 ```
 
-<sub>Verify the first step took effect with `sudo -u librenms php daily.php -f composer_get_plugins`; it must print `drakelid/interface-alert-policy-manager:^2.0`. If it prints nothing, `daily.sh` will remove the plugin on its next run. `composer_wrapper.php` is only a wrapper around composer itself — it writes to `composer.json`, never to `composer.plugins.json`. `^2.0` tracks 2.x releases; pin it tighter (`~2.1.0`) if you want patch-only updates. A host still pinned to `^1.7` stays on 1.x until you change this constraint.</sub>
+The output should include `drakelid/interface-alert-policy-manager:^2.0` and any other Composer plugins you intend to keep. If entries were lost, use their package names and version constraints from a known-good backup and run `lnms plugin:add` for each missing package as the LibreNMS user. The IAPM constraint `^2.0` tracks 2.x releases. Use `~2.1.0` to track only 2.1.x patches.
 
 ### 2. Migrate and enable
 
