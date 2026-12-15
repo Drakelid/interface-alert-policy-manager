@@ -59,7 +59,7 @@ $tile = function ($label, $value, $href, $accent = '', $hot = false) {
         <thead><tr><th>ID</th><th>Interface</th><th>State</th><th>Severity</th><th>Down</th><th>Last seen</th><th></th></tr></thead>
         <tbody>@forelse($incidents as $incident)@php($c=(array)$incident->context_json)<tr>
         <td><a href="{{ route('iapm.incidents.show',$incident) }}">{{ $incident->id }}</a></td>
-        <td class="iapm-truncate"><a href="{{ route('device',$incident->device_id) }}">{{ $c['hostname'] ?? $incident->device_id }}</a> — {{ $c['ifName'] ?? $incident->port_id }}</td>
+        <td class="iapm-truncate"><a href="{{ \LibreNMS\Plugins\InterfaceAlertPolicyManager\Support\LibreNmsRoutes::device($incident->device_id) }}">{{ $c['hostname'] ?? $incident->device_id }}</a> — {{ $c['ifName'] ?? $incident->port_id }}</td>
         <td>@include('iapm::partials.state-label',['state'=>$incident->state->value])</td>
         <td>{{ $incident->severity->value }}</td>
         <td>@include('iapm::partials.time',['at'=>$incident->first_seen_at])</td>

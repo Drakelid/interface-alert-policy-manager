@@ -4,8 +4,8 @@
 #
 # Usage:
 #   sudo bash update-production.sh
-#   sudo bash update-production.sh 2.1.0       # install an exact release
-#   sudo bash update-production.sh '^2.0' --yes
+#   sudo bash update-production.sh 2.1.3       # install an exact release
+#   sudo bash update-production.sh '^2.1.3' --yes
 #
 # Requires systemd and Linux /proc: the script drains the LibreNMS scheduler and
 # workers in maintenance mode and reloads PHP-FPM through systemctl. On a host without systemd (a container image, for
@@ -26,7 +26,7 @@ LIBRENMS_USER="${LIBRENMS_USER:-librenms}"
 LIBRENMS_GROUP="${LIBRENMS_GROUP:-librenms}"
 PACKAGE="drakelid/interface-alert-policy-manager"
 PLUGIN_NAME="interface-alert-policy-manager"
-VERSION_CONSTRAINT="^2.0"
+VERSION_CONSTRAINT="^2.1.3"
 ASSUME_YES=0
 BACKUP_DIR=""
 # BEGIN IAPM RUNTIME HELPERS
@@ -274,6 +274,10 @@ if (( ASSUME_YES == 0 )); then
     [[ "$confirmation" == "UPDATE" ]] || fail "Update cancelled."
 fi
 
+log "Checking that Composer can resolve $PACKAGE:$VERSION_CONSTRAINT before maintenance"
+require_args=(require "$PACKAGE:$VERSION_CONSTRAINT" --with-dependencies --no-interaction)
+composer_wrapper "${require_args[@]}" --dry-run
+
 BACKUP_DIR="/var/backups/iapm/update-$(date +%Y%m%d-%H%M%S)"
 install -d -m 0700 "$BACKUP_DIR"
 for file in composer.json composer.lock composer.plugins.json; do
@@ -318,7 +322,7 @@ iapm_pause_runtime || fail 'Runtime did not stop safely; package and schema repl
 
 log "Installing $PACKAGE:$VERSION_CONSTRAINT"
 IAPM_REPLACEMENT_STARTED=1
-composer_wrapper require "$PACKAGE:$VERSION_CONSTRAINT" --with-dependencies --no-interaction
+composer_wrapper "${require_args[@]}"
 
 log "Running database migrations"
 as_librenms php artisan migrate --force

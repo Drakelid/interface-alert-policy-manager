@@ -15,7 +15,7 @@ For the impatient — install and enable, then finish configuration in the UI. S
 ```bash
 cd /opt/librenms
 
-sudo -u librenms ./lnms plugin:add drakelid/interface-alert-policy-manager '^2.0'
+sudo -u librenms ./lnms plugin:add drakelid/interface-alert-policy-manager '^2.1.3'
 sudo -u librenms php artisan migrate --force
 sudo -u librenms ./lnms plugin:enable interface-alert-policy-manager
 sudo -u librenms php artisan optimize:clear
@@ -64,11 +64,11 @@ when it rebuilds Composer dependencies during its daily update.
 ```bash
 cd /opt/librenms
 
-sudo -u librenms ./lnms plugin:add drakelid/interface-alert-policy-manager '^2.0'
+sudo -u librenms ./lnms plugin:add drakelid/interface-alert-policy-manager '^2.1.3'
 sudo -u librenms php daily.php -f composer_get_plugins
 ```
 
-The output should include `drakelid/interface-alert-policy-manager:^2.0` and any other Composer plugins you intend to keep. If entries were lost, use their package names and version constraints from a known-good backup and run `lnms plugin:add` for each missing package as the LibreNMS user. The IAPM constraint `^2.0` tracks 2.x releases. Use `~2.1.0` to track only 2.1.x patches.
+The output should include `drakelid/interface-alert-policy-manager:^2.1.3` and any other Composer plugins you intend to keep. If entries were lost, use their package names and version constraints from a known-good backup and run `lnms plugin:add` for each missing package as the LibreNMS user. The IAPM constraint `^2.1.3` tracks 2.x releases. Use `~2.1.3` to track only 2.1.x patches.
 
 ### 2. Migrate and enable
 
@@ -237,7 +237,7 @@ sudo systemctl enable --now iapm-worker@{1..6}
 
 `daily.sh` reinstalls the package from `composer.plugins.json`, so updates are automatic within your version constraint. After any update that changes code, restart the workers so they load it:
 
-For a guarded end-to-end production update, copy `tools/update-production.sh` to the server and run `sudo bash update-production.sh`. It defaults to the latest compatible `^2.0` release; pass an exact release such as `sudo bash update-production.sh 2.1.0` to pin it. Use the copy of the script from the release you are installing: older copies default to `^1.7` and never move past 1.x. The script preserves other `composer.plugins.json` entries, backs up Composer metadata, stops and restores systemd IAPM workers, updates the package, migrates, clears caches, reloads PHP-FPM, queues a policy-cache rebuild, and runs both operational checks. Take a verified database backup first.
+For a guarded end-to-end production update, copy `tools/update-production.sh` to the server and run `sudo bash update-production.sh`. The script checks that Composer can resolve the latest compatible 2.x release (at least 2.1.3) before entering maintenance mode. Version 2.1.3 adds support for the renamed device route in LibreNMS 26.12. To pin a release, run `sudo bash update-production.sh 2.1.3`. Use the script from the release you are installing because older copies may still default to 1.x. The script preserves other `composer.plugins.json` entries, backs up Composer metadata, stops and restores systemd IAPM workers, updates the package, migrates, clears caches, reloads PHP-FPM, queues a policy-cache rebuild, and runs both operational checks. Take a verified database backup first.
 
 <sub>The script requires **systemd** — it drives the `iapm-worker@` units and the PHP-FPM reload through `systemctl`, and exits with an explanation if `systemctl` is missing. Use the manual commands below on a non-systemd host. Its backup covers `composer.json`, `composer.lock` and `composer.plugins.json` only; it does **not** copy `.env`, so preserving `APP_KEY` is your own backup step, exactly as the script's pre-flight summary states.</sub>
 

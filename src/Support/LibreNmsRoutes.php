@@ -2,20 +2,15 @@
 
 namespace LibreNMS\Plugins\InterfaceAlertPolicyManager\Support;
 
-/**
- * In-app links to LibreNMS's own pages.
- *
- * LibreNMS has no named route for a port. Its own `Url::portUrl()` helper uses
- * the legacy variable path below, which the fallback device controller parses
- * into device, tab and port values. A superficially REST-like
- * `/device/{id}/port/{id}` path matches the fallback route but leaves the port
- * variable unset and ultimately produces a 404.
- */
+use Illuminate\Support\Facades\Route;
+
+/** In-app links to LibreNMS's own pages. */
 class LibreNmsRoutes
 {
     public static function device(int|string $deviceId): string
     {
-        return route('device', ['device' => $deviceId]);
+        // LibreNMS 26.12 split the old device route into named tab routes.
+        return route(Route::has('device.overview') ? 'device.overview' : 'device', ['device' => $deviceId]);
     }
 
     public static function port(int|string $deviceId, int|string $portId): string
@@ -32,6 +27,7 @@ class LibreNmsRoutes
 
     private static function portPath(int|string $deviceId, int|string $portId): string
     {
+        // Older releases require this variable path and 26.12 redirects it to the port tab.
         return 'device/device='.rawurlencode((string) $deviceId)
             .'/tab=port/port='.rawurlencode((string) $portId).'/';
     }

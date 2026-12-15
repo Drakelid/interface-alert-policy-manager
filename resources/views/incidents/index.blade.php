@@ -76,7 +76,7 @@ if (request('escalation') === 'pending') {
 <tbody>@foreach($incidents as $i)@php($c=(array)$i->context_json)<tr>
 <td><input class="iapm-bulk" type="checkbox" form="iapm-bulk-incidents" name="incident_ids[]" value="{{ $i->id }}" aria-label="Select incident {{ $i->id }}"></td>
 <td><a href="{{ route('iapm.incidents.show',$i) }}">{{ $i->id }}</a></td>
-<td class="iapm-truncate" title="{{ ($c['hostname'] ?? $i->device_id).' — '.($c['ifAlias'] ?? '') }}"><a href="{{ route('device',$i->device_id) }}">{{ $c['hostname'] ?? $i->device_id }}</a> — {{ $c['ifName'] ?? $i->port_id }}</td>
+<td class="iapm-truncate" title="{{ ($c['hostname'] ?? $i->device_id).' — '.($c['ifAlias'] ?? '') }}"><a href="{{ \LibreNMS\Plugins\InterfaceAlertPolicyManager\Support\LibreNmsRoutes::device($i->device_id) }}">{{ $c['hostname'] ?? $i->device_id }}</a> — {{ $c['ifName'] ?? $i->port_id }}</td>
 <td>@if(! $i->policy)<span class="text-warning">none</span>
 @elseif($iapmCanManagePolicies)<a href="{{ route('iapm.policies.edit',$i->policy) }}">{{ $i->policy->name }}</a>
 @else{{ $i->policy->name }}@endif</td>
